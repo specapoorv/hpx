@@ -16,7 +16,6 @@ set(tests
     finalize_with_pending_sweep
     query_publish
     registry_evict_fenced
-    register_fenced_action
     registry_join
     registry_mirroring
     registry_snapshot
@@ -40,8 +39,6 @@ set(fan_out_join_FLAGS COMPILE_FLAGS -DHPX_HAVE_RUN_MAIN_EVERYWHERE)
 set(fenced_dispatch_PARAMETERS LOCALITIES 2)
 
 set(finalize_with_pending_sweep_PARAMETERS LOCALITIES 2)
-
-set(register_fenced_action_PARAMETERS LOCALITIES 2)
 
 set(registry_mirroring_PARAMETERS LOCALITIES 2)
 set(registry_mirroring_FLAGS COMPILE_FLAGS -DHPX_HAVE_RUN_MAIN_EVERYWHERE)
@@ -74,20 +71,37 @@ foreach(test ${tests})
   endif()
 endforeach()
 
-add_hpx_executable(
-  fenced_receiver_worker_test INTERNAL_FLAGS
-  SOURCES fenced_receiver_worker.cpp
-  EXCLUDE_FROM_ALL
-  HPX_PREFIX ${HPX_BUILD_PREFIX}
-  COMPONENT_DEPENDENCIES supervision_dispatch
-  FOLDER "Tests/Unit/Components/Supervision"
-)
+if(NOT HPX_WITH_CXX26_REFLECTION AND HPX_WITH_NETWORKING)
+  add_hpx_executable(
+    register_fenced_action_test INTERNAL_FLAGS
+    SOURCES register_fenced_action.cpp
+    EXCLUDE_FROM_ALL
+    HPX_PREFIX ${HPX_BUILD_PREFIX}
+    COMPONENT_DEPENDENCIES supervision_dispatch
+    FOLDER "Tests/Unit/Components/Supervision"
+  )
 
-add_hpx_executable(
-  fenced_receiver_coordinator_test INTERNAL_FLAGS
-  SOURCES fenced_receiver_coordinator.cpp
-  EXCLUDE_FROM_ALL
-  HPX_PREFIX ${HPX_BUILD_PREFIX}
-  COMPONENT_DEPENDENCIES supervision_dispatch
-  FOLDER "Tests/Unit/Components/Supervision"
-)
+  add_hpx_unit_test(
+    "components.supervision_dispatch" register_fenced_action LOCALITIES 2
+  )
+
+  if(HPX_WITH_PARCELPORT_TCP)
+    add_hpx_executable(
+      fenced_receiver_worker_test INTERNAL_FLAGS
+      SOURCES fenced_receiver_worker.cpp
+      EXCLUDE_FROM_ALL
+      HPX_PREFIX ${HPX_BUILD_PREFIX}
+      COMPONENT_DEPENDENCIES supervision_dispatch
+      FOLDER "Tests/Unit/Components/Supervision"
+    )
+
+    add_hpx_executable(
+      fenced_receiver_coordinator_test INTERNAL_FLAGS
+      SOURCES fenced_receiver_coordinator.cpp
+      EXCLUDE_FROM_ALL
+      HPX_PREFIX ${HPX_BUILD_PREFIX}
+      COMPONENT_DEPENDENCIES supervision_dispatch
+      FOLDER "Tests/Unit/Components/Supervision"
+    )
+  endif()
+endif()
